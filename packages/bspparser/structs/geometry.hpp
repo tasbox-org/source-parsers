@@ -44,34 +44,6 @@ namespace BspParser::Structs {
     uint32_t smoothingGroups;
   };
 
-  struct Leaf {
-    int32_t contents;
-    int16_t cluster;
-
-    /**
-     * Area in the top 9 bits, flags in the bottom 7
-     */
-    int16_t areaAndFlags;
-
-    std::array<int16_t, 3> mins;
-    std::array<int16_t, 3> maxs;
-
-    uint16_t firstLeafFace;
-    uint16_t numLeafFaces;
-
-    uint16_t firstLeafBrush;
-    uint16_t numLeafBrushes;
-
-    /**
-     * @remarks -1 for not in water
-     */
-    int16_t leafWaterDataId;
-
-    [[nodiscard]] int16_t getArea() const {
-      return areaAndFlags >> 9;
-    }
-  };
-
   struct Node {
     int32_t planeNum;
     std::array<int32_t, 2> children;
