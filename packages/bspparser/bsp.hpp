@@ -1,39 +1,40 @@
 #pragma once
 
 #include <format>
+#include <optional>
+#include <source-parsers-shared/internal/check-bounds.hpp>
+#include <source-parsers-shared/internal/offset-data-view.hpp>
 #include <span>
 #include <string>
 #include <variant>
 #include <vector>
-#include <optional>
-#include <source-parsers-shared/internal/check-bounds.hpp>
-#include <source-parsers-shared/internal/offset-data-view.hpp>
-#include "errors.hpp"
-#include "phys-model.hpp"
+
 #include "displacements/triangulated-displacement.hpp"
 #include "enums/lump.hpp"
+#include "errors.hpp"
 #include "helpers/lzma-callback.hpp"
 #include "helpers/zip.hpp"
+#include "phys-model.hpp"
 #include "structs/common.hpp"
-#include "structs/detail-props.hpp"
 #include "structs/displacements.hpp"
 #include "structs/geometry.hpp"
 #include "structs/headers.hpp"
+#include "structs/lzma-header.hpp"
 #include "structs/models.hpp"
 #include "structs/static-props.hpp"
 #include "structs/textures.hpp"
-#include "structs/lzma-header.hpp"
 
 namespace BspParser {
   /**
-   * Lightweight abstraction over a BSP file, providing direct access to many of its lumps without any additional allocations.
+   * Lightweight abstraction over a BSP file, providing direct access to many of its lumps without any additional
+   * allocations.
    *
-   * @note Does not take ownership of the passed data. It is your responsibility to ensure the lifetime of the BSP does not exceed that of the underlying data.
+   * @note Does not take ownership of the passed data. It is your responsibility to ensure the lifetime of the BSP does
+   * not exceed that of the underlying data.
    */
   struct Bsp {
     explicit Bsp(
-      std::span<const std::byte> data,
-      std::optional<LzmaDecompressCallback> lzmaDecompressCallback = std::nullopt
+      std::span<const std::byte> data, std::optional<LzmaDecompressCallback> lzmaDecompressCallback = std::nullopt
     );
 
     std::span<const std::byte> data;
@@ -59,8 +60,14 @@ namespace BspParser {
     std::span<const Structs::DispVert> displacementVertices;
 
     /**
+     * Contents of the entities lump split by each entity, but still pointing to the original lump data.
+     */
+    std::vector<std::string_view> entities;
+
+    /**
      * Triangulated and internally smoothed displacement infos for rendering.
-     * @note Use smoothNeighbouringDisplacements to smooth the normals and tangents between connected displacements, which mutates this collection.
+     * @note Use smoothNeighbouringDisplacements to smooth the normals and tangents between connected displacements,
+     * which mutates this collection.
      */
     std::vector<TriangulatedDisplacement> displacements;
 
@@ -81,8 +88,9 @@ namespace BspParser {
       std::span<const Structs::StaticPropV4>,
       std::span<const Structs::StaticPropV5>,
       std::span<const Structs::StaticPropV6>,
-      std::span<const Structs::StaticPropV7Multiplayer2013>>>
-    staticProps = std::nullopt;
+      std::span<const Structs::StaticPropV7Multiplayer2013>
+    >>
+      staticProps = std::nullopt;
 
     /**
      * Smooths normals and tangents between neighbouring displacements for rendering.
@@ -92,20 +100,17 @@ namespace BspParser {
 
   private:
     template<typename LumpType>
-    std::span<const LumpType> decompressLump(Enums::Lump lump, const std::span<const LumpType> lumpSpan) {
+    std::span<const LumpType> decompressLump(const Enums::Lump lump, const std::span<const LumpType> lumpSpan) {
       if (!lzmaDecompressCallback) {
         throw Errors::MissingDecompressCallback(
-          lump,
-          "Encountered an LZMA-compressed lump but no LZMA decompression callback was provided"
+          lump, "Encountered an LZMA-compressed lump but no LZMA decompression callback was provided"
         );
       }
 
       const auto lumpData = std::as_bytes(lumpSpan);
       const auto offsetDataView = SourceParsers::Internal::OffsetDataView(lumpData);
-      const auto header = offsetDataView.parseStruct<Structs::LzmaHeader>(
-        0,
-        "Failed to parse LZMA header for compressed lump"
-      );
+      const auto header =
+        offsetDataView.parseStruct<Structs::LzmaHeader>(0, "Failed to parse LZMA header for compressed lump");
 
       const auto callback = lzmaDecompressCallback.value();
       const auto metadata = LzmaMetadata{
@@ -115,8 +120,8 @@ namespace BspParser {
           header.properties[1],
           header.properties[2],
           header.properties[3],
-          header.properties[4]
-        }
+          header.properties[4],
+        },
       };
 
       decompressedLumps.push_back(callback(lumpData.subspan(sizeof(Structs::LzmaHeader)), metadata));
@@ -124,28 +129,26 @@ namespace BspParser {
       const auto& decompressedData = decompressedLumps.back();
       const auto decompressedOffsetView = SourceParsers::Internal::OffsetDataView(decompressedData);
       const auto items = decompressedOffsetView.parseStructArray<LumpType>(
-        0,
-        header.uncompressedSize / sizeof(LumpType),
-        "Decompressed data is less than the intended size"
+        0, header.uncompressedSize / sizeof(LumpType), "Decompressed data is less than the intended size"
       );
 
       return items;
     }
 
-    bool isLumpCompressed(Enums::Lump lump) const {
+    [[nodiscard]] bool isLumpCompressed(Enums::Lump lump) const {
       const auto& lumpHeader = header->lumps.at(static_cast<size_t>(lump));
       return lumpHeader.fourCC != 0;
     }
 
     template<typename LumpType>
-    std::span<const LumpType> parseLump(Enums::Lump lump, size_t maxItems = std::numeric_limits<size_t>::max()) {
+    std::span<const LumpType> parseLump(
+      const Enums::Lump lump, const size_t maxItems = std::numeric_limits<size_t>::max()
+    ) {
       const auto& lumpHeader = header->lumps.at(static_cast<size_t>(lump));
 
       assertLumpHeaderValid(lump, lumpHeader);
 
-      const auto lumpLength = isLumpCompressed(lump)
-        ? lumpHeader.fourCC
-        : lumpHeader.length;
+      const auto lumpLength = isLumpCompressed(lump) ? lumpHeader.fourCC : lumpHeader.length;
 
       if (lumpLength % sizeof(LumpType) != 0) {
         throw Errors::InvalidBody(
@@ -161,19 +164,14 @@ namespace BspParser {
       const auto numItems = lumpLength / sizeof(LumpType);
       if (numItems > maxItems) {
         throw Errors::InvalidBody(
-          lump,
-          std::format("Number of lump items ({}) exceeds source engine maximum ({})", numItems, maxItems)
+          lump, std::format("Number of lump items ({}) exceeds source engine maximum ({})", numItems, maxItems)
         );
       }
 
-      const auto lumpSpan = std::span<const LumpType>(
-        reinterpret_cast<const LumpType*>(&data[lumpHeader.offset]),
-        numItems
-      );
+      const auto lumpSpan =
+        std::span<const LumpType>(reinterpret_cast<const LumpType*>(&data[lumpHeader.offset]), numItems);
 
-      return isLumpCompressed(lump)
-        ? decompressLump(lump, lumpSpan)
-        : lumpSpan;
+      return isLumpCompressed(lump) ? decompressLump(lump, lumpSpan) : lumpSpan;
     }
 
     [[nodiscard]] std::span<const Structs::GameLump> parseGameLumpHeaders() const;
@@ -211,56 +209,44 @@ namespace BspParser {
       const auto gameLumpSpan = data.subspan(lumpHeader.offset, lumpHeader.length);
 
       const auto dictionaryData = SourceParsers::Internal::OffsetDataView(
-        isGameLumpCompressed
-        ? decompressLump(
-          Enums::Lump::GameLump,
-          gameLumpSpan
-        )
-        : gameLumpSpan
+        isGameLumpCompressed ? decompressLump(Enums::Lump::GameLump, gameLumpSpan) : gameLumpSpan
       );
 
       const auto numDictionaryEntries = dictionaryData.parseStruct<int32_t>(
-        0,
-        "Static prop game lump length is shorter than a single int32 for the dictionary count"
+        0, "Static prop game lump length is shorter than a single int32 for the dictionary count"
       );
       staticPropDictionary = dictionaryData.parseStructArray<Structs::StaticPropDict>(
-        sizeof(int32_t),
-        numDictionaryEntries,
-        "Static prop game lump dictionary entries overflowed the lump"
+        sizeof(int32_t), numDictionaryEntries, "Static prop game lump dictionary entries overflowed the lump"
       );
 
       const auto leafData =
         dictionaryData.withRelativeOffset(sizeof(int32_t) + numDictionaryEntries * sizeof(Structs::StaticPropDict));
       const auto numLeaves = leafData.parseStruct<int32_t>(
-        0,
-        "Static prop game lump length is shorter than its dictionary entries plus a single int32 for the leaf count"
+        0, "Static prop game lump length is shorter than its dictionary entries plus a single int32 for the leaf count"
       );
       staticPropLeaves = leafData.parseStructArray<Structs::StaticPropLeaf>(
-        sizeof(int32_t),
-        numLeaves,
-        "Static prop game lump leaves overflowed the lump"
+        sizeof(int32_t), numLeaves, "Static prop game lump leaves overflowed the lump"
       );
 
       const auto propData = leafData.withRelativeOffset(sizeof(int32_t) + numLeaves * sizeof(Structs::StaticPropLeaf));
       const auto numProps = propData.parseStruct<int32_t>(
-        0,
-        "Static prop game lump length is shorter than its dictionary, leaves, and a single int32 for the prop count"
+        0, "Static prop game lump length is shorter than its dictionary, leaves, and a single int32 for the prop count"
       );
       const auto props = propData.parseStructArray<StaticProp>(
-        sizeof(int32_t),
-        numProps,
-        "Static prop game lump props overflowed the lump"
+        sizeof(int32_t), numProps, "Static prop game lump props overflowed the lump"
       );
 
       return props;
     }
 
-    [[nodiscard]] std::vector<Zip::ZipFileEntry> parsePakfileLump();
+    [[nodiscard]] std::vector<Zip::ZipFileEntry> parsePakfileLump() const;
 
     void assertLumpHeaderValid(Enums::Lump lump, const Structs::Lump& lumpHeader) const;
 
     [[nodiscard]] TriangulatedDisplacement createTriangulatedDisplacement(
       const Structs::DispInfo& displacementInfo
     ) const;
+
+    [[nodiscard]] std::vector<std::string_view> parseEntityLump();
   };
 }

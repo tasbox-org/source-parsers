@@ -1,8 +1,9 @@
 #pragma once
 
-#include "common.hpp"
 #include <array>
 #include <cstdint>
+
+#include "common.hpp"
 
 namespace BspParser::Structs {
   struct Plane {

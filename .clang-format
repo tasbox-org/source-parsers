@@ -1,62 +1,59 @@
----
 Language: Cpp
-BasedOnStyle: LLVM
-AlignAfterOpenBracket: AlwaysBreak
-AlignConsecutiveAssignments: false
-AlignConsecutiveDeclarations: false
+BasedOnStyle: Google
+ColumnLimit: 120
+ContinuationIndentWidth: 2
+IndentWidth: 2
+TabWidth: 2
+ConstructorInitializerIndentWidth: 2
+IndentCaseLabels: true
+PenaltyReturnTypeOnItsOwnLine: 998
+PenaltyIndentedWhitespace: 100
+PenaltyBreakScopeResolution: 999
+UseTab: Never
+SortIncludes: true
+SortUsingDeclarations: Lexicographic
+AccessModifierOffset: -2
+AlignConsecutiveMacros: false
+AlignEscapedNewlines: DontAlign
+AlignAfterOpenBracket: true
 AlignOperands: false
 AlignTrailingComments: false
-AllowShortBlocksOnASingleLine: false
-AllowShortFunctionsOnASingleLine: None
-AllowShortIfStatementsOnASingleLine: false
-AlwaysBreakAfterDefinitionReturnType: false
-AlwaysBreakTemplateDeclarations: Yes
 BinPackArguments: false
 BinPackParameters: false
-BraceWrapping: 
-  AfterCaseLabel: false
-  AfterClass: false
-  AfterControlStatement: false
-  AfterEnum: false
-  AfterFunction: false
-  AfterNamespace: false
-  AfterStruct: false
-  AfterUnion: false
-  AfterExternBlock: false
-  BeforeCatch: false
-  BeforeElse: false
-  BeforeLambdaBody: false
-  BeforeWhile: false
-  SplitEmptyFunction: false
-  SplitEmptyRecord: false
-  SplitEmptyNamespace: false
-BreakBeforeBraces: Custom
-BreakConstructorInitializers: AfterColon
-BreakConstructorInitializersBeforeComma: false
-ColumnLimit: 120
-ConstructorInitializerAllOnOneLineOrOnePerLine: false
-ContinuationIndentWidth: 2
-Cpp11BracedListStyle: false
-IncludeCategories: 
+PackConstructorInitializers: NextLine
+BreakAfterOpenBracketBracedList: true
+BreakAfterOpenBracketFunction: true
+BreakAfterOpenBracketIf: true
+BreakBeforeCloseBracketBracedList: true
+BreakBeforeCloseBracketFunction: true
+BreakBeforeCloseBracketIf: true
+BreakBeforeBraces: Attach
+BreakBeforeBinaryOperators: NonAssignment
+BreakBeforeTemplateCloser: true
+SpacesInContainerLiterals: false
+SpaceAfterTemplateKeyword: false
+SpacesBeforeTrailingComments: 1
+BreakTemplateDeclarations: Yes
+Cpp11BracedListStyle: Block
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLambdasOnASingleLine: Empty
+FixNamespaceComments: false
+ReflowComments: IndentOnly
+RemoveEmptyLinesInUnwrappedLines: true
+NamespaceIndentation: All
+BreakStringLiterals: false
+BreakConstructorInitializers: BeforeColon
+IndentAccessModifiers: false
+IndentPPDirectives: None
+PointerAlignment: Left
+EnumTrailingComma: Insert
+InsertTrailingCommas: Wrapped
+IncludeBlocks: Regroup
+IncludeCategories:
   - Regex: '^<.*'
     Priority: 1
-  - Regex: '^".*'
-    Priority: 2
+    SortPriority: 1
   - Regex: '.*'
-    Priority: 3
-IncludeIsMainRegex: '([-_](test|unittest))?$'
-IndentCaseLabels: true
-IndentWrappedFunctionNames: true
-InsertNewlineAtEOF: true
-MacroBlockBegin: ''
-MacroBlockEnd: ''
-NamespaceIndentation: All
-PointerAlignment: Left
-SpaceAfterTemplateKeyword: false
-SpaceInEmptyParentheses: false
-SpacesInAngles: false
-SpacesInConditionalStatement: false
-SpacesInCStyleCastParentheses: false
-SpacesInParentheses: false
-TabWidth: 2
-...
+    Priority: 2
+    SortPriority: 2
