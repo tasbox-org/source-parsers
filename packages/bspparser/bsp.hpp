@@ -62,6 +62,11 @@ namespace BspParser {
     std::span<const Structs::DispVert> displacementVertices;
 
     /**
+     * Contents of the entities lump split by each entity, but still pointing to the original lump data.
+     */
+    std::vector<std::string_view> entities;
+
+    /**
      * Triangulated and internally smoothed displacement infos for rendering.
      * @note Use smoothNeighbouringDisplacements to smooth the normals and tangents between connected displacements,
      * which mutates this collection.
@@ -97,7 +102,7 @@ namespace BspParser {
 
   private:
     template<typename LumpType>
-    std::span<const LumpType> decompressLump(Enums::Lump lump, const std::span<const LumpType> lumpSpan) {
+    std::span<const LumpType> decompressLump(const Enums::Lump lump, const std::span<const LumpType> lumpSpan) {
       if (!lzmaDecompressCallback) {
         throw Errors::MissingDecompressCallback(
           lump, "Encountered an LZMA-compressed lump but no LZMA decompression callback was provided"
@@ -132,13 +137,15 @@ namespace BspParser {
       return items;
     }
 
-    bool isLumpCompressed(Enums::Lump lump) const {
+    [[nodiscard]] bool isLumpCompressed(Enums::Lump lump) const {
       const auto& lumpHeader = header->lumps.at(static_cast<size_t>(lump));
       return lumpHeader.fourCC != 0;
     }
 
     template<typename LumpType>
-    std::span<const LumpType> parseLump(Enums::Lump lump, size_t maxItems = std::numeric_limits<size_t>::max()) {
+    std::span<const LumpType> parseLump(
+      const Enums::Lump lump, const size_t maxItems = std::numeric_limits<size_t>::max()
+    ) {
       const auto& lumpHeader = header->lumps.at(static_cast<size_t>(lump));
 
       assertLumpHeaderValid(lump, lumpHeader);
@@ -234,12 +241,14 @@ namespace BspParser {
       return props;
     }
 
-    [[nodiscard]] std::vector<Zip::ZipFileEntry> parsePakfileLump();
+    [[nodiscard]] std::vector<Zip::ZipFileEntry> parsePakfileLump() const;
 
     void assertLumpHeaderValid(Enums::Lump lump, const Structs::Lump& lumpHeader) const;
 
     [[nodiscard]] TriangulatedDisplacement createTriangulatedDisplacement(
       const Structs::DispInfo& displacementInfo
     ) const;
+
+    [[nodiscard]] std::vector<std::string_view> parseEntityLump();
   };
 }

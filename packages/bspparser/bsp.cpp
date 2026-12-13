@@ -52,6 +52,8 @@ namespace BspParser {
     displacementInfos = parseLump<Structs::DispInfo>(Enums::Lump::DisplacementInfo, Limits::MAX_MAP_DISPINFO);
     displacementVertices = parseLump<Structs::DispVert>(Enums::Lump::DisplacementVertices, Limits::MAX_MAP_DISP_VERTS);
 
+    entities = parseEntityLump();
+
     displacements.reserve(displacementInfos.size());
     for (const auto& displacementInfo : displacementInfos) {
       displacements.push_back(createTriangulatedDisplacement(displacementInfo));
@@ -189,7 +191,7 @@ namespace BspParser {
     return std::move(physicsModels);
   }
 
-  std::vector<Zip::ZipFileEntry> Bsp::parsePakfileLump() {
+  std::vector<Zip::ZipFileEntry> Bsp::parsePakfileLump() const {
     const auto& lumpHeader = header->lumps.at(static_cast<size_t>(Enums::Lump::PakFile));
     assertLumpHeaderValid(Enums::Lump::PakFile, lumpHeader);
 
@@ -228,5 +230,39 @@ namespace BspParser {
     return {
       displacementInfo, displacementVertices, edges, vertices, surfaceEdgesForDisplacement, textureInfo, textureData,
     };
+  }
+
+  std::vector<std::string_view> Bsp::parseEntityLump() {
+    const auto entityLump = parseLump<char>(Enums::Lump::Entities);
+
+    std::vector<std::string_view> entities;
+    uint32_t indent = 0;
+    uint32_t stringStart = 0;
+    for (uint32_t i = 0; i < entityLump.size(); i++) {
+      const auto character = entityLump[i];
+
+      if (character == '{') {
+        if (indent == 0) {
+          stringStart = i;
+        }
+
+        indent++;
+      } else if (character == '}') {
+        if (indent == 0) {
+          throw Errors::InvalidBody(
+            Enums::Lump::Entities, "Entities lump contains closing bracket without matching opening bracket"
+          );
+        }
+
+        indent--;
+
+        if (indent == 0) {
+          entities.emplace_back(entityLump.begin() + stringStart, entityLump.begin() + i);
+          stringStart = i;
+        }
+      }
+    }
+
+    return std::move(entities);
   }
 }
