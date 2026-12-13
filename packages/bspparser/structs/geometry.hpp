@@ -43,4 +43,14 @@ namespace BspParser::Structs {
     uint16_t firstPrimitiveId;
     uint32_t smoothingGroups;
   };
+
+  struct Node {
+    int32_t planeNum;
+    std::array<int32_t, 2> children;
+    std::array<int16_t, 3> mins;
+    std::array<int16_t, 3> maxs;
+    uint16_t firstFace;
+    uint16_t numFaces;
+    int16_t area;
+  };
 }

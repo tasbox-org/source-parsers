@@ -39,6 +39,7 @@ namespace BspParser {
     edges = parseLump<Structs::Edge>(Enums::Lump::Edges, Limits::MAX_MAP_EDGES);
     surfaceEdges = parseLump<int32_t>(Enums::Lump::SurfaceEdges, Limits::MAX_MAP_SURFEDGES);
     faces = parseLump<Structs::Face>(Enums::Lump::Faces, Limits::MAX_MAP_FACES);
+    nodes = parseLump<Structs::Node>(Enums::Lump::Nodes, Limits::MAX_MAP_NODES);
 
     textureInfos = parseLump<Structs::TexInfo>(Enums::Lump::TextureInfo, Limits::MAX_MAP_TEXINFO);
     textureDatas = parseLump<Structs::TexData>(Enums::Lump::TextureData, Limits::MAX_MAP_TEXDATA);
