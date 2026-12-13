@@ -1,11 +1,10 @@
 #pragma once
 
-#include <functional>
-
 #include "../bsp.hpp"
 #include "../structs/geometry.hpp"
 #include "../structs/models.hpp"
 #include "../vertex.hpp"
+#include <functional>
 
 /**
  * A collection of helper functions to ease traversing the MDL, VTX and VVD structures together.
@@ -23,7 +22,7 @@ namespace BspParser::Accessors {
 
   /**
    * Calls the provided function for each face in the BSP's model,
-   * passing a reference to the Structs::Face along with its corresponding Structs::Plane, Structs::TexInfo, surface edge indices and leaf indices.
+   * passing a reference to the Structs::Face along with its corresponding Structs::Plane, Structs::TexInfo and surface edge indices.
    * @param bsp BSP instance.
    * @param model Model to iterate the faces of.
    * @param iteratee Function to be called.
@@ -35,8 +34,7 @@ namespace BspParser::Accessors {
       const Structs::Face& face,
       const Structs::Plane& plane,
       const Structs::TexInfo& textureInfo,
-      std::span<const int32_t> surfaceEdges,
-      const std::set<uint16_t>& leaves
+      std::span<const int32_t> surfaceEdges
     )>& iteratee
   );
 
