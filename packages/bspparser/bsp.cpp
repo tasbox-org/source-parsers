@@ -257,7 +257,7 @@ namespace BspParser {
         indent--;
 
         if (indent == 0) {
-          entities.emplace_back(entityLump.begin() + stringStart, entityLump.begin() + i);
+          entities.emplace_back(entityLump.begin() + stringStart, entityLump.begin() + i + 1);
           stringStart = i;
         }
       }
