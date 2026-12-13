@@ -2,7 +2,6 @@
 
 #include <format>
 #include <optional>
-#include <set>
 #include <source-parsers-shared/internal/check-bounds.hpp>
 #include <source-parsers-shared/internal/offset-data-view.hpp>
 #include <span>
@@ -49,7 +48,6 @@ namespace BspParser {
     std::span<const Structs::Edge> edges;
     std::span<const int32_t> surfaceEdges;
     std::span<const Structs::Face> faces;
-    std::span<const uint16_t> leafFaces;
     std::span<const Structs::Leaf> leaves;
     std::span<const Structs::Node> nodes;
 
@@ -67,11 +65,6 @@ namespace BspParser {
      * Contents of the entities lump split by each entity, but still pointing to the original lump data.
      */
     std::vector<std::string_view> entities;
-
-    /**
-     * Access by face index to get a list of the leaf indices for that face.
-     */
-    std::vector<std::set<uint16_t>> leavesByFace;
 
     /**
      * Triangulated and internally smoothed displacement infos for rendering.
@@ -257,7 +250,5 @@ namespace BspParser {
     ) const;
 
     [[nodiscard]] std::vector<std::string_view> parseEntityLump();
-
-    [[nodiscard]] std::vector<std::set<uint16_t>> buildFaceLeafLookup() const;
   };
 }

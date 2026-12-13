@@ -39,7 +39,6 @@ namespace BspParser {
     edges = parseLump<Structs::Edge>(Enums::Lump::Edges, Limits::MAX_MAP_EDGES);
     surfaceEdges = parseLump<int32_t>(Enums::Lump::SurfaceEdges, Limits::MAX_MAP_SURFEDGES);
     faces = parseLump<Structs::Face>(Enums::Lump::Faces, Limits::MAX_MAP_FACES);
-    leafFaces = parseLump<uint16_t>(Enums::Lump::LeafFaces, Limits::MAX_MAP_LEAFFACES);
     leaves = parseLump<Structs::Leaf>(Enums::Lump::Leaves, Limits::MAX_MAP_LEAFS);
     nodes = parseLump<Structs::Node>(Enums::Lump::Nodes, Limits::MAX_MAP_NODES);
 
@@ -54,8 +53,6 @@ namespace BspParser {
     displacementVertices = parseLump<Structs::DispVert>(Enums::Lump::DisplacementVertices, Limits::MAX_MAP_DISP_VERTS);
 
     entities = parseEntityLump();
-
-    leavesByFace = buildFaceLeafLookup();
 
     displacements.reserve(displacementInfos.size());
     for (const auto& displacementInfo : displacementInfos) {
@@ -267,23 +264,5 @@ namespace BspParser {
     }
 
     return std::move(entities);
-  }
-
-  std::vector<std::set<uint16_t>> Bsp::buildFaceLeafLookup() const {
-    std::vector<std::set<uint16_t>> lookup;
-    lookup.resize(faces.size());
-
-    for (uint32_t leafIndex = 0; leafIndex < std::min(leaves.size(), Limits::MAX_MAP_LEAFS); leafIndex++) {
-      const auto& leaf = leaves[leafIndex];
-
-      for (uint32_t leafFaceIndex = leaf.firstLeafFace;
-           leafFaceIndex < std::min<uint16_t>(leaf.firstLeafFace + leaf.numLeafFaces, leafFaces.size());
-           leafFaceIndex++) {
-        const auto faceIndex = leafFaces[leafFaceIndex];
-        lookup.at(faceIndex).insert(leafIndex);
-      }
-    }
-
-    return std::move(lookup);
   }
 }
