@@ -48,7 +48,6 @@ namespace BspParser {
     std::span<const Structs::Edge> edges;
     std::span<const int32_t> surfaceEdges;
     std::span<const Structs::Face> faces;
-    std::span<const Structs::Node> nodes;
 
     std::span<const Structs::TexInfo> textureInfos;
     std::span<const Structs::TexData> textureDatas;
