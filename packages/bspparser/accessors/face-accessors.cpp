@@ -38,7 +38,8 @@ namespace BspParser::Accessors {
       const Structs::Face& face,
       const Structs::Plane& plane,
       const Structs::TexInfo& textureInfo,
-      std::span<const int32_t> surfaceEdges
+      std::span<const int32_t> surfaceEdges,
+      const std::set<uint16_t>& leaves
     )>& iteratee
   ) {
     if (model.numFaces == 0) {
@@ -67,7 +68,8 @@ namespace BspParser::Accessors {
       );
     }
 
-    for (const auto& face : bsp.faces.subspan(model.firstFace, model.numFaces)) {
+    for (uint16_t faceIndex = model.firstFace; faceIndex < model.firstFace + model.numFaces; faceIndex++) {
+      const auto& face = bsp.faces[faceIndex];
       if (face.planeNum >= bsp.planes.size()) {
         throw Errors::OutOfBoundsAccess(
           Enums::Lump::Faces, std::format("Face plane index '{}' is out of bounds of the plane lump", face.planeNum)
@@ -103,7 +105,8 @@ namespace BspParser::Accessors {
         face,
         bsp.planes[face.planeNum],
         bsp.textureInfos[face.texInfo],
-        bsp.surfaceEdges.subspan(face.firstEdge, face.numEdges)
+        bsp.surfaceEdges.subspan(face.firstEdge, face.numEdges),
+        bsp.leavesByFace.at(faceIndex)
       );
     }
   }
