@@ -33,6 +33,10 @@ namespace VpkParser {
       const std::function<std::vector<std::byte>(uint16_t archive, uint32_t offset, uint32_t size)>& readFromArchive
     ) const;
 
+    [[nodiscard]] std::tuple<uint16_t, uint32_t, uint32_t> getFileArchiveLocation(
+      const std::filesystem::path& path
+    ) const;
+
     /**
      * Lists the subdirectories and files of the given directory.
      * @param path Path to list.

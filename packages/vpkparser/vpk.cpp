@@ -109,6 +109,11 @@ namespace VpkParser {
     return std::move(fileData);
   }
 
+  std::tuple<uint16_t, uint32_t, uint32_t> Vpk::getFileArchiveLocation(const std::filesystem::path& path) const {
+    const auto& fileInfo = getFileMetadata(path);
+    return { fileInfo.archiveIndex, fileInfo.offset, fileInfo.size };
+  }
+
   DirectoryContents Vpk::list(const std::filesystem::path& path) const {
     const auto normalisedPath = getVpkDirectory(path);
 
