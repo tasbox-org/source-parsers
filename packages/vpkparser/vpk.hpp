@@ -1,11 +1,10 @@
 #pragma once
 
 #include <filesystem>
-#include <functional>
 #include <optional>
 #include <set>
-#include <span>
 #include <source-parsers-shared/internal/case-insensitive-map.hpp>
+#include <span>
 
 namespace VpkParser {
   struct DirectoryContents {
@@ -20,18 +19,25 @@ namespace VpkParser {
     std::set<std::filesystem::path> files;
   };
 
+  struct File {
+    uint16_t archiveIndex;
+    uint32_t offset;
+    uint32_t size;
+
+    /**
+     * Preload data from the VPK index.
+     * Must be prepended to the data loaded from the archive containing this file.
+     */
+    std::span<const std::byte> preloadData;
+  };
+
   class Vpk {
   public:
     Vpk() = default;
 
-    explicit Vpk(const std::span<std::byte>& data);
+    explicit Vpk(const std::span<const std::byte>& data);
 
-    [[nodiscard]] const std::vector<std::byte>& getPreloadData(const std::filesystem::path& path) const;
-
-    std::vector<std::byte> readFile(
-      const std::filesystem::path& path,
-      const std::function<std::vector<std::byte>(uint16_t archive, uint32_t offset, uint32_t size)>& readFromArchive
-    ) const;
+    [[nodiscard]] const File& getFileMetadata(const std::filesystem::path& path) const;
 
     /**
      * Lists the subdirectories and files of the given directory.
@@ -43,16 +49,6 @@ namespace VpkParser {
     [[nodiscard]] bool fileExists(const std::filesystem::path& path) const;
 
   private:
-    struct File {
-      uint16_t archiveIndex;
-
-      uint32_t offset;
-
-      uint32_t size;
-
-      std::vector<std::byte> preloadData;
-    };
-
     struct PathComponents {
       std::string extension;
       std::string directory;
@@ -62,18 +58,17 @@ namespace VpkParser {
     /**
      * By extension, then directory, then filename.
      */
-    SourceParsers::Internal::CaseInsensitiveMap<SourceParsers::Internal::CaseInsensitiveMap<
-      SourceParsers::Internal::CaseInsensitiveMap<File>>> files;
-
-    [[nodiscard]] const File& getFileMetadata(const std::filesystem::path& path) const;
+    SourceParsers::Internal::CaseInsensitiveMap<
+      SourceParsers::Internal::CaseInsensitiveMap<SourceParsers::Internal::CaseInsensitiveMap<File>>
+    >
+      files;
 
     [[nodiscard]] static PathComponents splitPath(const std::filesystem::path& path);
 
     [[nodiscard]] static std::string getVpkDirectory(const std::filesystem::path& path);
 
     [[nodiscard]] static std::optional<std::string> getSubdirectory(
-      const std::string& parentDirectory,
-      const std::string& childDirectory
+      const std::string& parentDirectory, const std::string& childDirectory
     );
   };
 }
