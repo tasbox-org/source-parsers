@@ -1,9 +1,11 @@
 #include "vpk.hpp"
+
 #include <ranges>
 #include <set>
 #include <source-parsers-shared/errors.hpp>
 #include <source-parsers-shared/internal/case-insensitive-map.hpp>
 #include <source-parsers-shared/internal/offset-data-view.hpp>
+
 #include "structs/directory-entry.hpp"
 #include "structs/headers.hpp"
 
@@ -17,7 +19,7 @@ namespace VpkParser {
     const std::set<uint32_t> SUPPORTED_VERSIONS = { 1, 2 };
   }
 
-  Vpk::Vpk(const std::span<std::byte>& data) {
+  Vpk::Vpk(const std::span<const std::byte>& data) {
     const OffsetDataView dataView(data);
     const auto& header = dataView.parseStruct<HeaderV1>(0, "Failed to parse base VPK header");
 
@@ -63,15 +65,11 @@ namespace VpkParser {
             break;
           }
 
-          const auto directoryInfo =
-            dataView.parseStruct<DirectoryEntry>(offset, "Failed to parse directory entry");
+          const auto directoryInfo = dataView.parseStruct<DirectoryEntry>(offset, "Failed to parse directory entry");
           offset += sizeof(DirectoryEntry);
 
-          const auto preloadData = dataView.parseStructArray<std::byte>(
-            offset,
-            directoryInfo.preloadDataSize,
-            "Failed to parse preload data"
-          );
+          const auto preloadData =
+            dataView.parseStructArray<std::byte>(offset, directoryInfo.preloadDataSize, "Failed to parse preload data");
 
           files.at(extension).at(directory).emplace(
             filename,
@@ -79,7 +77,7 @@ namespace VpkParser {
               .archiveIndex = directoryInfo.archiveIndex,
               .offset = directoryInfo.entryOffset,
               .size = directoryInfo.entrySize,
-              .preloadData = std::vector(preloadData.begin(), preloadData.end()),
+              .preloadData = preloadData,
             }
           );
 
@@ -89,24 +87,10 @@ namespace VpkParser {
     }
   }
 
-  const std::vector<std::byte>& Vpk::getPreloadData(const std::filesystem::path& path) const {
-    return getFileMetadata(path).preloadData;
-  }
+  const File& Vpk::getFileMetadata(const std::filesystem::path& path) const {
+    const auto components = splitPath(path);
 
-  std::vector<std::byte> Vpk::readFile(
-    const std::filesystem::path& path,
-    const std::function<std::vector<std::byte>(uint16_t archive, uint32_t offset, uint32_t size)>& readFromArchive
-  ) const {
-    const auto& fileInfo = getFileMetadata(path);
-    const auto& archiveData = readFromArchive(fileInfo.archiveIndex, fileInfo.offset, fileInfo.size);
-
-    std::vector<std::byte> fileData;
-    fileData.reserve(fileInfo.preloadData.size() + fileInfo.size);
-
-    fileData.insert(fileData.begin(), fileInfo.preloadData.begin(), fileInfo.preloadData.end());
-    fileData.insert(fileData.end(), archiveData.begin(), archiveData.end());
-
-    return std::move(fileData);
+    return files.at(components.extension).at(components.directory).at(components.filename);
   }
 
   DirectoryContents Vpk::list(const std::filesystem::path& path) const {
@@ -129,12 +113,9 @@ namespace VpkParser {
       }
     }
 
-    std::erase_if(
-      directoryList,
-      [](const auto& dir) {
-        return dir == "";
-      }
-    );
+    std::erase_if(directoryList, [](const auto& dir) {
+      return dir == "";
+    });
     return DirectoryContents{
       .directories = std::move(directoryList),
       .files = std::move(fileList),
@@ -147,12 +128,6 @@ namespace VpkParser {
     return files.contains(components.extension) //
       && files.at(components.extension).contains(components.directory) //
       && files.at(components.extension).at(components.directory).contains(components.filename);
-  }
-
-  const Vpk::File& Vpk::getFileMetadata(const std::filesystem::path& path) const {
-    const auto components = splitPath(path);
-
-    return files.at(components.extension).at(components.directory).at(components.filename);
   }
 
   Vpk::PathComponents Vpk::splitPath(const std::filesystem::path& path) {
@@ -182,8 +157,7 @@ namespace VpkParser {
   }
 
   std::optional<std::string> Vpk::getSubdirectory(
-    const std::string& parentDirectory,
-    const std::string& childDirectory
+    const std::string& parentDirectory, const std::string& childDirectory
   ) {
     if (childDirectory.empty()) {
       return std::nullopt;
@@ -195,9 +169,11 @@ namespace VpkParser {
 
     // Plus 1 for expected '/' between the matched child directory and next folder
     // Plus another 1 for the expected folder name after the '/'
-    if (childDirectory.length() < parentDirectory.length() + 2 //
+    if (
+      childDirectory.length() < parentDirectory.length() + 2 //
       || !childDirectory.starts_with(parentDirectory) //
-      || childDirectory[parentDirectory.length()] != '/') {
+      || childDirectory.at(parentDirectory.length()) != '/'
+    ) {
       return std::nullopt;
     }
 
