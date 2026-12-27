@@ -20,17 +20,19 @@ This should only be updated for the `release` branch.
 
 ### Added
 
-- `getFileMetadata` made public. Provides the archive index, data offset and byte count, along with the preload data
+- `vpkparser`: `getFileMetadata` made public. Provides the archive index, data offset and byte count, along with the
+  preload data
 
 ### CHANGED
 
-- **(BREAKING)** Updated `Vpk` class to no longer take a copy of each file's preload data. The `span` passed to its
+- **(BREAKING)** `vpkparser`: Updated `Vpk` class to no longer take a copy of each file's preload data. The `span`
+  passed to its
   constructor **must** outlive the `Vpk` and any references to its `File`s
 
 ### Removed
 
-- **(BREAKING)** `readFile` as this forced unnecessary copies of file data
-- **(BREAKING)** `getPreloadData` replaced with `getFileMetadata`
+- **(BREAKING)** `vpkparser`: `readFile` as this forced unnecessary copies of file data
+- **(BREAKING)** `vpkparser`: `getPreloadData` replaced with `getFileMetadata`
 
 ## [1.0.0] - [No PR](#)
 
